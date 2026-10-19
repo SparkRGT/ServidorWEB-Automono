@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+} from '@nestjs/common';
 import { CreateUsuarioDto } from './usuario/dto/create-usuario.dto.js';
 import { UsuarioService } from './usuario.service.js';
 
@@ -8,10 +15,7 @@ export class UsuarioController {
 
   @Post()
   create(@Body() dto: CreateUsuarioDto) {
-    return this.usuarioService.create({
-      ...dto,
-      activo: dto.activo ?? true,
-    });
+    return this.usuarioService.create(dto);
   }
 
   @Get()

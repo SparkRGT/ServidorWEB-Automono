@@ -1,12 +1,20 @@
-import { IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import {
+  IsDateString,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class CreateRegistroDiarioDto {
   @IsDateString()
   @IsNotEmpty()
   fecha: string;
 
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @IsNotEmpty()
+  @Min(0)
   totalVentas: number;
 
   @IsOptional()

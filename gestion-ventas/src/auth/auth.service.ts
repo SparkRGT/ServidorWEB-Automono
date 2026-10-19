@@ -33,36 +33,41 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto): Promise<UsuarioPublico> {
-    const rol = dto.rol ?? RolUsuario.AGENTE;
-    const usuario = await this.dataSource.transaction(async (manager) => {
-      const existing = await manager.findOne(Usuario, {
-        where: { email: dto.email },
-      });
-      if (existing) {
-        throw new ConflictException(`El email ${dto.email} ya está registrado`);
-      }
+    try {
+      const usuario = await this.dataSource.transaction(async (manager) => {
+        const existing = await manager.findOne(Usuario, {
+          where: { email: dto.email },
+        });
+        if (existing) {
+          throw new ConflictException(
+            `El email ${dto.email} ya está registrado`,
+          );
+        }
 
-      const nuevoUsuario = manager.create(Usuario, {
-        nombre: dto.nombre,
-        email: dto.email,
-        password: await bcrypt.hash(dto.password, 10),
-        rol,
-      });
-      const guardado = await manager.save(Usuario, nuevoUsuario);
+        const nuevoUsuario = manager.create(Usuario, {
+          nombre: dto.nombre,
+          email: dto.email,
+          password: await bcrypt.hash(dto.password, 10),
+          rol: RolUsuario.AGENTE,
+        });
+        const guardado = await manager.save(Usuario, nuevoUsuario);
 
-      if (rol === RolUsuario.AGENTE) {
         const agente = manager.create(Agente, {
           apellido: dto.apellido!,
           telefono: dto.telefono!,
           usuario: guardado,
         });
         await manager.save(Agente, agente);
+
+        return guardado;
+      });
+      return this.toPublicUser(usuario);
+    } catch (error) {
+      if (this.isUniqueViolation(error)) {
+        throw new ConflictException(`El email ${dto.email} ya está registrado`);
       }
-
-      return guardado;
-    });
-
-    return this.toPublicUser(usuario);
+      throw error;
+    }
   }
 
   async login(dto: LoginDto): Promise<{ access_token: string }> {
@@ -85,5 +90,22 @@ export class AuthService {
         rol: usuario.rol,
       }),
     };
+  }
+
+  private isUniqueViolation(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false;
+    if ('code' in error && error.code === '23505') return true;
+    return (
+      'driverError' in error && this.hasPostgresUniqueCode(error.driverError)
+    );
+  }
+
+  private hasPostgresUniqueCode(value: unknown): boolean {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      'code' in value &&
+      value.code === '23505'
+    );
   }
 }

@@ -1,10 +1,8 @@
 import {
-  IsBoolean,
   IsEmail,
-  IsIn,
   IsNotEmpty,
-  IsOptional,
   IsString,
+  Matches,
   MinLength,
 } from 'class-validator';
 
@@ -20,10 +18,11 @@ export class CreateUsuarioDto {
   @MinLength(8)
   password: string;
 
-  @IsIn(['agente', 'supervisor'])
-  rol: 'agente' | 'supervisor';
+  @IsString()
+  @IsNotEmpty()
+  apellido: string;
 
-  @IsOptional()
-  @IsBoolean()
-  activo?: boolean;
+  @IsString()
+  @Matches(/^\d{10}$/)
+  telefono: string;
 }

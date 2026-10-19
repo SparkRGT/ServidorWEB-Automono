@@ -1,4 +1,10 @@
-import { IsDateString, IsNumber, IsOptional, IsString } from 'class-validator';
+import {
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class UpdateRegistroDiarioDto {
   @IsOptional()
@@ -6,7 +12,8 @@ export class UpdateRegistroDiarioDto {
   fecha?: string;
 
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
   totalVentas?: number;
 
   @IsOptional()

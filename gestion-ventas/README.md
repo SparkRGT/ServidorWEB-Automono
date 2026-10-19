@@ -34,16 +34,16 @@ Copy-Item .env.example .env
 
 Configura `.env` antes de iniciar el servidor:
 
-| variable | descripción | valor de ejemplo |
-| --- | --- | --- |
-| `PORT` | Puerto HTTP | `3050` |
-| `DB_HOST` | Host PostgreSQL | `localhost` |
-| `DB_PORT` | Puerto PostgreSQL | `5432` |
-| `DB_USER` | Usuario de base de datos | `postgres` |
-| `DB_PASSWORD` | Contraseña de base de datos | — |
-| `DB_NAME` | Nombre de base de datos existente | `gestion_ventas` |
-| `JWT_SECRET` | Secreto largo y aleatorio para firmar JWT | — |
-| `JWT_EXPIRES_IN` | Duración del token | `1d` |
+| variable         | descripción                               | valor de ejemplo |
+| ---------------- | ----------------------------------------- | ---------------- |
+| `PORT`           | Puerto HTTP                               | `3050`           |
+| `DB_HOST`        | Host PostgreSQL                           | `localhost`      |
+| `DB_PORT`        | Puerto PostgreSQL                         | `5432`           |
+| `DB_USER`        | Usuario de base de datos                  | `postgres`       |
+| `DB_PASSWORD`    | Contraseña de base de datos               | —                |
+| `DB_NAME`        | Nombre de base de datos existente         | `gestion_ventas` |
+| `JWT_SECRET`     | Secreto largo y aleatorio para firmar JWT | —                |
+| `JWT_EXPIRES_IN` | Duración del token                        | `1d`             |
 
 La base de datos PostgreSQL debe existir, aunque esté vacía. Al iniciar la aplicación, TypeORM ejecuta las migraciones pendientes. `synchronize` permanece en `false`; el esquema se modifica únicamente mediante migraciones.
 
@@ -81,29 +81,29 @@ npm run start:prod
 
 Las respuestas de autenticación no incluyen hashes de contraseña. Las operaciones de escritura en registros y gastos requieren JWT; las rutas `/supervisor/*` requieren el rol `SUPERVISOR`. Los GET de consulta son públicos salvo los ubicados bajo `/supervisor/*`.
 
-| método | endpoint | acceso | descripción |
-| --- | --- | --- | --- |
-| `POST` | `/auth/register` | público | Registra usuario; crea perfil de agente cuando corresponde. |
-| `POST` | `/auth/login` | público | Devuelve `{ access_token }`. |
-| `POST` | `/usuarios` | público | Crea usuario. |
-| `GET` | `/usuarios` | público | Lista usuarios sin contraseña. |
-| `GET` | `/usuarios/:id` | público | Obtiene usuario sin contraseña. |
-| `GET` | `/agente` | público | Lista agentes sin contraseñas. |
-| `GET` | `/registro-diario/:id` | público | Obtiene registro, gastos y `totalGastos`. |
-| `GET` | `/registro-diario/:id/gastos` | público | Lista gastos del registro. |
-| `GET` | `/registro-diario/agente/:idAgente` | público | Lista registros del agente. |
-| `POST` | `/registro-diario/agente/:idAgente` | JWT del agente o supervisor | Crea registro para el agente. |
-| `PATCH` | `/registro-diario/agente/:idAgente/:idRegistro` | JWT del agente o supervisor | Actualiza registro propio o del agente autorizado. |
-| `GET` | `/registro-diario/supervisor` | Supervisor | Lista registros con filtros y paginación. |
-| `PATCH` | `/registro-diario/supervisor/:id` | Supervisor | Actualiza registro. |
-| `DELETE` | `/registro-diario/supervisor/:id` | Supervisor | Elimina registro. |
-| `POST` | `/gastos` | JWT | Crea gasto. |
-| `GET` | `/gastos/:id` | público | Obtiene gasto. |
-| `PATCH` | `/gastos/:id` | JWT | Actualiza gasto. |
-| `DELETE` | `/gastos/:id` | JWT | Elimina gasto. |
-| `POST` | `/supervisor/agentes` | Supervisor | Crea agente. |
-| `GET` | `/supervisor/agentes` | Supervisor | Lista agentes. |
-| `DELETE` | `/supervisor/agentes/:id` | Supervisor | Elimina agente. |
+| método   | endpoint                                        | acceso                      | descripción                                                       |
+| -------- | ----------------------------------------------- | --------------------------- | ----------------------------------------------------------------- |
+| `POST`   | `/auth/register`                                | público                     | Registra una cuenta AGENTE y su perfil; no permite elegir el rol. |
+| `POST`   | `/auth/login`                                   | público                     | Devuelve `{ access_token }`.                                      |
+| `POST`   | `/usuarios`                                     | público                     | Crea una cuenta AGENTE y su perfil asociado.                      |
+| `GET`    | `/usuarios`                                     | público                     | Lista usuarios sin contraseña.                                    |
+| `GET`    | `/usuarios/:id`                                 | público                     | Obtiene usuario sin contraseña.                                   |
+| `GET`    | `/agente`                                       | público                     | Lista agentes sin contraseñas.                                    |
+| `GET`    | `/registro-diario/:id`                          | público                     | Obtiene registro, gastos y `totalGastos`.                         |
+| `GET`    | `/registro-diario/:id/gastos`                   | público                     | Lista gastos del registro.                                        |
+| `GET`    | `/registro-diario/agente/:idAgente`             | público                     | Lista registros del agente.                                       |
+| `POST`   | `/registro-diario/agente/:idAgente`             | JWT del agente o supervisor | Crea registro para el agente.                                     |
+| `PATCH`  | `/registro-diario/agente/:idAgente/:idRegistro` | JWT del agente o supervisor | Actualiza registro propio o del agente autorizado.                |
+| `GET`    | `/registro-diario/supervisor`                   | Supervisor                  | Lista registros con filtros y paginación.                         |
+| `PATCH`  | `/registro-diario/supervisor/:id`               | Supervisor                  | Actualiza registro.                                               |
+| `DELETE` | `/registro-diario/supervisor/:id`               | Supervisor                  | Elimina registro.                                                 |
+| `POST`   | `/gastos`                                       | JWT                         | Crea gasto.                                                       |
+| `GET`    | `/gastos/:id`                                   | público                     | Obtiene gasto.                                                    |
+| `PATCH`  | `/gastos/:id`                                   | JWT                         | Actualiza gasto.                                                  |
+| `DELETE` | `/gastos/:id`                                   | JWT                         | Elimina gasto.                                                    |
+| `POST`   | `/supervisor/agentes`                           | Supervisor                  | Crea agente.                                                      |
+| `GET`    | `/supervisor/agentes`                           | Supervisor                  | Lista agentes.                                                    |
+| `DELETE` | `/supervisor/agentes/:id`                       | Supervisor                  | Elimina agente.                                                   |
 
 En rutas `/registro-diario/agente/:idAgente`, el ID debe coincidir con el agente asociado al token, excepto para supervisores. Los parámetros de `GET /registro-diario/supervisor` se detallan en la [tabla de query params](#listado-de-registros-diarios-del-supervisor).
 
@@ -175,6 +175,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## Modelo Relacional de Base de Datos (TypeORM + PostgreSQL)
 
 ### Entidades y Relaciones
+
 - **`Usuario`** (`usuarios`): Identidad del sistema (`id_usuario`, `email` unique, `nombre`, `password` con `select: false`, `rol` enum `AGENTE` | `SUPERVISOR`, `createdAt`).
   - Relación 1:1 con `Agente`.
 - **`Agente`** (`agentes`): Perfil del vendedor (`id_agente`, `apellido`, `telefono`).
@@ -189,6 +190,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ---
 
 ### Reglas de Borrado (`onDelete`)
+
 1. **`Usuario` ➔ `Agente` (`onDelete: 'CASCADE'`):**
    - Si se elimina un usuario del sistema, el registro dependiente en la tabla de agentes se elimina automáticamente en cascada para evitar perfiles huérfanos sin cuenta de acceso.
 2. **`Agente` ➔ `RegistroDiario` (`onDelete: 'RESTRICT'`):**
@@ -200,16 +202,16 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 
 `GET /registro-diario/supervisor` acepta estos parámetros de consulta. Devuelve los registros en `data` y la información de paginación en `meta`.
 
-| nombre | tipo | default | ejemplo |
-| --- | --- | --- | --- |
-| `page` | entero (>= 1) | `1` | `2` |
-| `limit` | entero (1-100) | `10` | `25` |
-| `sortBy` | `fecha` o `totalVentas` | `fecha` | `totalVentas` |
-| `order` | `ASC` o `DESC` | `DESC` | `ASC` |
-| `search` | texto | — | `reunión` |
-| `fechaDesde` | fecha ISO (`YYYY-MM-DD`) | — | `2026-01-01` |
-| `fechaHasta` | fecha ISO (`YYYY-MM-DD`) | — | `2026-01-31` |
-| `id_agente` | entero positivo | — | `4` |
+| nombre       | tipo                     | default | ejemplo       |
+| ------------ | ------------------------ | ------- | ------------- |
+| `page`       | entero (>= 1)            | `1`     | `2`           |
+| `limit`      | entero (1-100)           | `10`    | `25`          |
+| `sortBy`     | `fecha` o `totalVentas`  | `fecha` | `totalVentas` |
+| `order`      | `ASC` o `DESC`           | `DESC`  | `ASC`         |
+| `search`     | texto                    | —       | `reunión`     |
+| `fechaDesde` | fecha ISO (`YYYY-MM-DD`) | —       | `2026-01-01`  |
+| `fechaHasta` | fecha ISO (`YYYY-MM-DD`) | —       | `2026-01-31`  |
+| `id_agente`  | entero positivo          | —       | `4`           |
 
 Ejemplo: `GET /registro-diario/supervisor?page=1&limit=10&sortBy=fecha&order=DESC&search=reunion&fechaDesde=2026-01-01&id_agente=4`.
 
@@ -219,15 +221,16 @@ Las operaciones `POST`, `PATCH` y `DELETE` de `/registro-diario` y `/gastos` req
 
 `requests.http` contiene los requests para comprobar el control de acceso de `POST /gastos`. Con el servidor y la base de datos activos, configura `email`, `password` y `registroDiarioId` al inicio del archivo con un agente y un registro existentes. Resultado esperado:
 
-| caso | resultado |
-| --- | --- |
-| POST sin token | `401 Unauthorized` |
-| POST con token válido y registro existente | `201 Created` |
-| POST con token inválido | `401 Unauthorized` |
+| caso                                       | resultado          |
+| ------------------------------------------ | ------------------ |
+| POST sin token                             | `401 Unauthorized` |
+| POST con token válido y registro existente | `201 Created`      |
+| POST con token inválido                    | `401 Unauthorized` |
 
 ---
 
 ### Justificación: Por qué `totalGastos` se calcula y no se persiste
+
 1. **Principio de Fuente Única de la Verdad (Single Source of Truth):**
    - Almacenar una columna `totalGastos` en `registros_diarios` al mismo tiempo que se almacenan filas individuales en la entidad `gastos` genera redundancia de datos y desnormalización innecesaria.
 2. **Prevención de anomalías de actualización y desincronización:**
