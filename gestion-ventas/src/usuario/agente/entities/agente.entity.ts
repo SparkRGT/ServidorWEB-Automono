@@ -1,13 +1,30 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  OneToMany,
+  OneToOne,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from 'typeorm';
+import { Usuario } from '../../entities/usuario.entity.js';
+import { RegistroDiario } from '../../../registro-diario/entities/registro_diario.entity.js';
 
-@Entity()
+@Entity('agentes')
 export class Agente {
   @PrimaryGeneratedColumn()
   id_agente: number;
+
   @Column()
-  id_usuario: number
+  apellido: string;
+
   @Column()
-  apellido: string
-  @Column()
-  telefono: string
+  telefono: string;
+
+  @OneToOne(() => Usuario, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'id_usuario' })
+  usuario: Relation<Usuario>;
+
+  @OneToMany(() => RegistroDiario, (registro) => registro.agente)
+  registros: Relation<RegistroDiario>[];
 }

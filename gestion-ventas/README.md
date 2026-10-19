@@ -23,26 +23,89 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+API de gestión de ventas construida con NestJS, TypeORM y PostgreSQL. Gestiona usuarios, agentes, registros diarios y gastos, con autenticación JWT y control de acceso por rol.
 
-## Project setup
+## Instalación y configuración
 
 ```bash
-$ npm install
+npm install
+Copy-Item .env.example .env
 ```
 
-## Compile and run the project
+Configura `.env` antes de iniciar el servidor:
+
+| variable | descripción | valor de ejemplo |
+| --- | --- | --- |
+| `PORT` | Puerto HTTP | `3050` |
+| `DB_HOST` | Host PostgreSQL | `localhost` |
+| `DB_PORT` | Puerto PostgreSQL | `5432` |
+| `DB_USER` | Usuario de base de datos | `postgres` |
+| `DB_PASSWORD` | Contraseña de base de datos | — |
+| `DB_NAME` | Nombre de base de datos existente | `gestion_ventas` |
+| `JWT_SECRET` | Secreto largo y aleatorio para firmar JWT | — |
+| `JWT_EXPIRES_IN` | Duración del token | `1d` |
+
+La base de datos PostgreSQL debe existir, aunque esté vacía. Al iniciar la aplicación, TypeORM ejecuta las migraciones pendientes. `synchronize` permanece en `false`; el esquema se modifica únicamente mediante migraciones.
+
+## Migraciones
+
+La migración inicial crea las tablas `usuarios`, `agentes`, `registros_diarios` y `gastos`, además de sus relaciones e índices. Para ejecutarlas manualmente:
+
+```bash
+npm run migration:run
+```
+
+Para generar una migración después de un cambio de entidades:
+
+```bash
+npm run migration:generate -- src/migrations/NombreMigracion
+```
+
+La aplicación ejecuta las migraciones pendientes en el arranque (`migrationsRun: true`). No uses `synchronize` en desarrollo ni producción.
+
+## Compilar y ejecutar
 
 ```bash
 # development
-$ npm run start
+npm run start
 
 # watch mode
-$ npm run start:dev
+npm run start:dev
 
 # production mode
-$ npm run start:prod
+npm run build
+npm run start:prod
 ```
+
+## Endpoints
+
+Las respuestas de autenticación no incluyen hashes de contraseña. Las operaciones de escritura en registros y gastos requieren JWT; las rutas `/supervisor/*` requieren el rol `SUPERVISOR`. Los GET de consulta son públicos salvo los ubicados bajo `/supervisor/*`.
+
+| método | endpoint | acceso | descripción |
+| --- | --- | --- | --- |
+| `POST` | `/auth/register` | público | Registra usuario; crea perfil de agente cuando corresponde. |
+| `POST` | `/auth/login` | público | Devuelve `{ access_token }`. |
+| `POST` | `/usuarios` | público | Crea usuario. |
+| `GET` | `/usuarios` | público | Lista usuarios sin contraseña. |
+| `GET` | `/usuarios/:id` | público | Obtiene usuario sin contraseña. |
+| `GET` | `/agente` | público | Lista agentes sin contraseñas. |
+| `GET` | `/registro-diario/:id` | público | Obtiene registro, gastos y `totalGastos`. |
+| `GET` | `/registro-diario/:id/gastos` | público | Lista gastos del registro. |
+| `GET` | `/registro-diario/agente/:idAgente` | público | Lista registros del agente. |
+| `POST` | `/registro-diario/agente/:idAgente` | JWT del agente o supervisor | Crea registro para el agente. |
+| `PATCH` | `/registro-diario/agente/:idAgente/:idRegistro` | JWT del agente o supervisor | Actualiza registro propio o del agente autorizado. |
+| `GET` | `/registro-diario/supervisor` | Supervisor | Lista registros con filtros y paginación. |
+| `PATCH` | `/registro-diario/supervisor/:id` | Supervisor | Actualiza registro. |
+| `DELETE` | `/registro-diario/supervisor/:id` | Supervisor | Elimina registro. |
+| `POST` | `/gastos` | JWT | Crea gasto. |
+| `GET` | `/gastos/:id` | público | Obtiene gasto. |
+| `PATCH` | `/gastos/:id` | JWT | Actualiza gasto. |
+| `DELETE` | `/gastos/:id` | JWT | Elimina gasto. |
+| `POST` | `/supervisor/agentes` | Supervisor | Crea agente. |
+| `GET` | `/supervisor/agentes` | Supervisor | Lista agentes. |
+| `DELETE` | `/supervisor/agentes/:id` | Supervisor | Elimina agente. |
+
+En rutas `/registro-diario/agente/:idAgente`, el ID debe coincidir con el agente asociado al token, excepto para supervisores. Los parámetros de `GET /registro-diario/supervisor` se detallan en la [tabla de query params](#listado-de-registros-diarios-del-supervisor).
 
 ## Run tests
 
@@ -108,6 +171,71 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 - Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
 - Website - [https://nestjs.com](https://nestjs.com/)
 - Twitter - [@nestframework](https://twitter.com/nestframework)
+
+## Modelo Relacional de Base de Datos (TypeORM + PostgreSQL)
+
+### Entidades y Relaciones
+- **`Usuario`** (`usuarios`): Identidad del sistema (`id_usuario`, `email` unique, `nombre`, `password` con `select: false`, `rol` enum `AGENTE` | `SUPERVISOR`, `createdAt`).
+  - Relación 1:1 con `Agente`.
+- **`Agente`** (`agentes`): Perfil del vendedor (`id_agente`, `apellido`, `telefono`).
+  - `@OneToOne(() => Usuario, { onDelete: 'CASCADE' })`: Llave foránea `id_usuario`.
+  - `@OneToMany(() => RegistroDiario, r => r.agente)`: Relación inversa (`registros`).
+- **`RegistroDiario`** (`registros_diarios`): Cierre o balance de ventas de una jornada (`id_registroDiario`, `fecha` tipo `date`, `totalVentas` decimal(12,2), `descripcionVentas`, `observacion`).
+  - `@ManyToOne(() => Agente, a => a.registros, { onDelete: 'RESTRICT', nullable: false })`: Llave foránea `id_agente`.
+  - `@OneToMany(() => Gasto, g => g.registroDiario)`: Relación inversa (`gastos`).
+- **`Gasto`** (`gastos`): Detalle individual de egresos de la jornada (`id_gasto`, `concepto`, `monto` decimal(12,2), `categoria`).
+  - `@ManyToOne(() => RegistroDiario, r => r.gastos, { onDelete: 'CASCADE', nullable: false })`: Llave foránea `id_registroDiario`.
+
+---
+
+### Reglas de Borrado (`onDelete`)
+1. **`Usuario` ➔ `Agente` (`onDelete: 'CASCADE'`):**
+   - Si se elimina un usuario del sistema, el registro dependiente en la tabla de agentes se elimina automáticamente en cascada para evitar perfiles huérfanos sin cuenta de acceso.
+2. **`Agente` ➔ `RegistroDiario` (`onDelete: 'RESTRICT'`):**
+   - Un agente no puede ser eliminado si posee registros diarios de ventas vinculados. Esto protege la integridad referencial, el histórico financiero y la trazabilidad de operaciones contables de la empresa.
+3. **`RegistroDiario` ➔ `Gasto` (`onDelete: 'CASCADE'`):**
+   - Los gastos pertenecen intrínsecamente a la jornada del registro diario en que se generaron. Si un registro diario se da de baja, todos los ítems de gasto asociados se eliminan en cascada.
+
+### Listado de registros diarios del supervisor
+
+`GET /registro-diario/supervisor` acepta estos parámetros de consulta. Devuelve los registros en `data` y la información de paginación en `meta`.
+
+| nombre | tipo | default | ejemplo |
+| --- | --- | --- | --- |
+| `page` | entero (>= 1) | `1` | `2` |
+| `limit` | entero (1-100) | `10` | `25` |
+| `sortBy` | `fecha` o `totalVentas` | `fecha` | `totalVentas` |
+| `order` | `ASC` o `DESC` | `DESC` | `ASC` |
+| `search` | texto | — | `reunión` |
+| `fechaDesde` | fecha ISO (`YYYY-MM-DD`) | — | `2026-01-01` |
+| `fechaHasta` | fecha ISO (`YYYY-MM-DD`) | — | `2026-01-31` |
+| `id_agente` | entero positivo | — | `4` |
+
+Ejemplo: `GET /registro-diario/supervisor?page=1&limit=10&sortBy=fecha&order=DESC&search=reunion&fechaDesde=2026-01-01&id_agente=4`.
+
+### Autenticación y autorización
+
+Las operaciones `POST`, `PATCH` y `DELETE` de `/registro-diario` y `/gastos` requieren `Authorization: Bearer <access_token>`. Las consultas GET de registros y gastos son públicas, excepto las rutas bajo `/supervisor/*`, que requieren un token de usuario con rol `SUPERVISOR`. En rutas protegidas `/registro-diario/agente/:idAgente`, el ID debe corresponder al agente vinculado al token; un supervisor puede operar sobre cualquier agente.
+
+`requests.http` contiene los requests para comprobar el control de acceso de `POST /gastos`. Con el servidor y la base de datos activos, configura `email`, `password` y `registroDiarioId` al inicio del archivo con un agente y un registro existentes. Resultado esperado:
+
+| caso | resultado |
+| --- | --- |
+| POST sin token | `401 Unauthorized` |
+| POST con token válido y registro existente | `201 Created` |
+| POST con token inválido | `401 Unauthorized` |
+
+---
+
+### Justificación: Por qué `totalGastos` se calcula y no se persiste
+1. **Principio de Fuente Única de la Verdad (Single Source of Truth):**
+   - Almacenar una columna `totalGastos` en `registros_diarios` al mismo tiempo que se almacenan filas individuales en la entidad `gastos` genera redundancia de datos y desnormalización innecesaria.
+2. **Prevención de anomalías de actualización y desincronización:**
+   - Si un gasto es modificado, cancelado o añadido, un campo `totalGastos` estático requeriría actualización manual y sincronización transaccional continua, con alto riesgo de incurrir en discrepancias contables.
+3. **Cálculo dinámico / Agregación precisa:**
+   - El total de gastos de una jornada debe obtenerse dinámicamente mediante agregación (`SUM(gasto.monto)`), ya sea a través de un QueryBuilder, una vista, o al consultar la relación `gastos`. Esto garantiza que los informes y balances reflejen siempre el estado real y exacto de los egresos sin posibilidad de inconsistencias.
+
+---
 
 ## License
 

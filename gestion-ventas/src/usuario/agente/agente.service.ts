@@ -1,56 +1,94 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { UsuarioService } from '../../usuario.service.js';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
+import * as bcrypt from 'bcrypt';
+import { Agente } from './entities/agente.entity.js';
+import { RolUsuario, Usuario } from '../entities/usuario.entity.js';
+import type { UsuarioPublico } from '../usuario-publico.interface.js';
 
-export type Agente = {
+export interface AgentePublico {
   id_agente: number;
-  id_usuario: number;
   apellido: string;
   telefono: string;
-};
+  usuario: UsuarioPublico;
+}
 
 @Injectable()
 export class AgenteService {
-  private readonly agentes: Agente[] = [];
-  private nextId = 1;
+  constructor(
+    @InjectRepository(Agente)
+    private readonly agenteRepository: Repository<Agente>,
+    private readonly dataSource: DataSource,
+  ) {}
 
-  constructor(private readonly usuarioService: UsuarioService) {}
-
-  create(data: { nombre: string; apellido: string; telefono: string; email: string; password: string }): Agente {
-    const usuario = this.usuarioService.create({
-      nombre: data.nombre,
-      email: data.email,
-      password: data.password,
-      rol: 'agente',
-      activo: true,
+  async create(data: {
+    nombre: string;
+    apellido: string;
+    telefono: string;
+    email: string;
+    password: string;
+  }): Promise<AgentePublico> {
+    const agente = await this.dataSource.transaction(async (manager) => {
+      const existing = await manager.findOne(Usuario, {
+        where: { email: data.email },
+      });
+      if (existing) {
+        throw new ConflictException(`El email ${data.email} ya está registrado`);
+      }
+      const usuario = await manager.save(
+        Usuario,
+        manager.create(Usuario, {
+          nombre: data.nombre,
+          email: data.email,
+          password: await bcrypt.hash(data.password, 10),
+          rol: RolUsuario.AGENTE,
+        }),
+      );
+      const agente = manager.create(Agente, {
+        apellido: data.apellido,
+        telefono: data.telefono,
+        usuario,
+      });
+      return manager.save(Agente, agente);
     });
-    const agente = {
-      id_agente: this.nextId++,
-      id_usuario: usuario.id_usuario,
-      apellido: data.apellido,
-      telefono: data.telefono,
-    };
-    this.agentes.push(agente);
-    return agente;
+    return this.toPublicAgent(agente);
   }
 
-  findOne(id: number): Agente {
-    const agente = this.agentes.find((item) => item.id_agente === id);
+  async findOne(id: number): Promise<Agente> {
+    const agente = await this.agenteRepository.findOne({
+      where: { id_agente: id },
+      relations: { usuario: true },
+    });
     if (!agente) {
       throw new NotFoundException(`Agente ${id} no encontrado`);
     }
     return agente;
   }
 
-  findAll(): Agente[] {
-    return this.agentes;
+  async findAll(): Promise<AgentePublico[]> {
+    const agentes = await this.agenteRepository.find({
+      relations: { usuario: true },
+    });
+    return agentes.map((agente) => this.toPublicAgent(agente));
   }
 
-  remove(id: number): Agente {
-    const index = this.agentes.findIndex((item) => item.id_agente === id);
-    if (index === -1) {
-      throw new NotFoundException(`Agente ${id} no encontrado`);
-    }
-    const [agente] = this.agentes.splice(index, 1);
-    return agente;
+  async remove(id: number): Promise<Agente> {
+    const agente = await this.findOne(id);
+    return this.agenteRepository.remove(agente);
+  }
+
+  private toPublicAgent(agente: Agente): AgentePublico {
+    return {
+      id_agente: agente.id_agente,
+      apellido: agente.apellido,
+      telefono: agente.telefono,
+      usuario: {
+        id_usuario: agente.usuario.id_usuario,
+        nombre: agente.usuario.nombre,
+        email: agente.usuario.email,
+        rol: agente.usuario.rol,
+        createdAt: agente.usuario.createdAt,
+      },
+    };
   }
 }

@@ -1,139 +1,219 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { AgenteService } from '../usuario/agente/agente.service.js';
+import { RegistroDiario } from './entities/registro_diario.entity.js';
 import { CreateRegistroDiarioDto } from './dto/create-registro-diario.dto.js';
 import { UpdateRegistroDiarioDto } from './dto/update-registro-diario.dto.js';
+import { QueryRegistroDto } from './dto/query-registro.dto.js';
 
-export type RegistroDiario = {
+export interface PaginatedRegistroDiarioResponse {
+  data: RegistroDiarioResponse[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
+export interface RegistroDiarioResponse {
   id_registroDiario: number;
-  fecha: Date;
+  fecha: string;
   totalVentas: number;
-  descripcionVentas: string;
-  totalGastos: number;
-  descripcionGastos: string;
-  observacion: string;
+  descripcionVentas: string | null;
+  observacion: string | null;
   id_agente: number;
-};
+  totalGastos: number;
+  gastos?: any[];
+  agente?: any;
+}
 
 @Injectable()
 export class RegistroDiarioService {
-  private readonly registrosDiarios: RegistroDiario[] = [];
-  private nextId = 1;
+  constructor(
+    @InjectRepository(RegistroDiario)
+    private readonly registroDiarioRepository: Repository<RegistroDiario>,
+    private readonly agenteService: AgenteService,
+  ) {}
 
-  constructor(private readonly agenteService: AgenteService) {}
+  private mapToResponse(registro: RegistroDiario): RegistroDiarioResponse {
+    const totalGastos = (registro.gastos || []).reduce(
+      (sum, gasto) => sum + Number(gasto.monto || 0),
+      0,
+    );
 
-  createForAgent(idAgente: number, dto: CreateRegistroDiarioDto): RegistroDiario {
-    this.agenteService.findOne(idAgente);
-    return this.create({ ...dto, id_agente: idAgente });
+    return {
+      id_registroDiario: registro.id_registroDiario,
+      fecha: registro.fecha,
+      totalVentas: Number(registro.totalVentas || 0),
+      descripcionVentas: registro.descripcionVentas,
+      observacion: registro.observacion,
+      id_agente: registro.agente?.id_agente,
+      totalGastos: Number(totalGastos.toFixed(2)),
+      gastos: registro.gastos,
+      agente: registro.agente,
+    };
   }
 
-  findByAgentOrThrow(idAgente: number): RegistroDiario[] {
-    this.agenteService.findOne(idAgente);
+  async createForAgent(
+    idAgente: number,
+    dto: CreateRegistroDiarioDto,
+  ): Promise<RegistroDiarioResponse> {
+    const agente = await this.agenteService.findOne(idAgente);
+
+    const nuevoRegistro = this.registroDiarioRepository.create({
+      fecha: dto.fecha,
+      totalVentas: dto.totalVentas,
+      descripcionVentas: dto.descripcionVentas,
+      observacion: dto.observacion,
+      agente,
+    });
+
+    const saved = await this.registroDiarioRepository.save(nuevoRegistro);
+    return this.mapToResponse({ ...saved, gastos: [], agente });
+  }
+
+  async findByAgentOrThrow(idAgente: number): Promise<RegistroDiarioResponse[]> {
+    await this.agenteService.findOne(idAgente);
     return this.findByAgent(idAgente);
   }
 
-  updateOwn(
+  async findByAgent(idAgente: number): Promise<RegistroDiarioResponse[]> {
+    const registros = await this.registroDiarioRepository.find({
+      where: { agente: { id_agente: idAgente } },
+      relations: { gastos: true, agente: true },
+      order: { fecha: 'DESC' },
+    });
+    return registros.map((r) => this.mapToResponse(r));
+  }
+
+  async findOne(id: number): Promise<RegistroDiarioResponse> {
+    const registro = await this.registroDiarioRepository.findOne({
+      where: { id_registroDiario: id },
+      relations: { gastos: true, agente: true },
+    });
+    if (!registro) {
+      throw new NotFoundException(`Registro diario ${id} no encontrado`);
+    }
+    return this.mapToResponse(registro);
+  }
+
+  async findAll(
+    query: QueryRegistroDto = new QueryRegistroDto(),
+  ): Promise<PaginatedRegistroDiarioResponse> {
+    const { page, limit, sortBy, order, search, fechaDesde, fechaHasta, id_agente } = query;
+    const queryBuilder = this.registroDiarioRepository
+      .createQueryBuilder('registro')
+      .leftJoinAndSelect('registro.gastos', 'gasto')
+      .leftJoinAndSelect('registro.agente', 'agente');
+
+    if (search?.trim()) {
+      queryBuilder.andWhere(
+        '(registro.observacion ILIKE :search OR registro.descripcionVentas ILIKE :search)',
+        { search: `%${search.trim()}%` },
+      );
+    }
+    if (fechaDesde) {
+      queryBuilder.andWhere('registro.fecha >= :fechaDesde', { fechaDesde });
+    }
+    if (fechaHasta) {
+      queryBuilder.andWhere('registro.fecha <= :fechaHasta', { fechaHasta });
+    }
+    if (id_agente !== undefined) {
+      queryBuilder.andWhere('agente.id_agente = :id_agente', { id_agente });
+    }
+
+    const [registros, total] = await queryBuilder
+      .orderBy(`registro.${sortBy}`, order)
+      .addOrderBy('registro.id_registroDiario', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data: registros.map((registro) => this.mapToResponse(registro)),
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  async updateOwn(
     idAgente: number,
     idRegistro: number,
     dto: UpdateRegistroDiarioDto,
-  ): RegistroDiario {
-    this.agenteService.findOne(idAgente);
-    const registro = this.findOne(idRegistro);
-    if (registro.id_agente !== idAgente) {
+  ): Promise<RegistroDiarioResponse> {
+    await this.agenteService.findOne(idAgente);
+
+    const registro = await this.registroDiarioRepository.findOne({
+      where: { id_registroDiario: idRegistro },
+      relations: { gastos: true, agente: true },
+    });
+
+    if (!registro) {
+      throw new NotFoundException(`Registro diario ${idRegistro} no encontrado`);
+    }
+
+    if (registro.agente?.id_agente !== idAgente) {
       throw new NotFoundException(
         `Registro diario ${idRegistro} no pertenece al agente`,
       );
     }
-    return this.update(idRegistro, dto);
+
+    if (dto.totalVentas !== undefined) registro.totalVentas = dto.totalVentas;
+    if (dto.descripcionVentas !== undefined)
+      registro.descripcionVentas = dto.descripcionVentas;
+    if (dto.observacion !== undefined) registro.observacion = dto.observacion;
+    if (dto.fecha !== undefined) registro.fecha = dto.fecha;
+
+    const saved = await this.registroDiarioRepository.save(registro);
+    return this.mapToResponse(saved);
   }
 
-  create(dto: CreateRegistroDiarioDto): RegistroDiario {
-    if (dto.id_agente == null) {
-      throw new BadRequestException('El registro diario requiere un agente');
-    }
+  async updateAsSupervisor(
+    id: number,
+    dto: UpdateRegistroDiarioDto,
+  ): Promise<RegistroDiarioResponse> {
+    const registro = await this.registroDiarioRepository.findOne({
+      where: { id_registroDiario: id },
+      relations: { gastos: true, agente: true },
+    });
 
-    const registro: RegistroDiario = {
-      id_registroDiario: this.nextId++,
-      fecha: new Date(dto.fecha),
-      totalVentas: dto.totalVentas,
-      totalGastos: dto.totalGastos,
-      observacion: dto.observacion,
-      descripcionVentas: dto.descripcionVentas,
-      descripcionGastos: dto.descripcionGastos,
-      id_agente: dto.id_agente,
-    };
-
-    this.registrosDiarios.push(registro);
-    return registro;
-  }
-
-  findAll(): RegistroDiario[] {
-    return this.registrosDiarios;
-  }
-
-  findOne(id: number): RegistroDiario {
-    const registro = this.registrosDiarios.find(
-      (item) => item.id_registroDiario === id,
-    );
     if (!registro) {
       throw new NotFoundException(`Registro diario ${id} no encontrado`);
     }
-    return registro;
-  }
 
-  update(id: number, dto: UpdateRegistroDiarioDto): RegistroDiario {
-    const registro = this.findOne(id);
-
-    if (dto.totalVentas !== undefined) {
-      registro.totalVentas = dto.totalVentas;
-    }
-    if (dto.descripcionVentas !== undefined) {
+    if (dto.totalVentas !== undefined) registro.totalVentas = dto.totalVentas;
+    if (dto.descripcionVentas !== undefined)
       registro.descripcionVentas = dto.descripcionVentas;
-    }
-    if (dto.totalGastos !== undefined) {
-      registro.totalGastos = dto.totalGastos;
-    }
-    if (dto.descripcionGastos !== undefined) {
-      registro.descripcionGastos = dto.descripcionGastos;
-    }
-    if (dto.observacion !== undefined) {
-      registro.observacion = dto.observacion;
-    }
-    return registro;
+    if (dto.observacion !== undefined) registro.observacion = dto.observacion;
+    if (dto.fecha !== undefined) registro.fecha = dto.fecha;
+
+    const saved = await this.registroDiarioRepository.save(registro);
+    return this.mapToResponse(saved);
   }
 
-  findByAgent(idAgente: number): RegistroDiario[] {
-    return this.registrosDiarios.filter((item) => item.id_agente === idAgente);
-  }
+  async remove(id: number): Promise<RegistroDiarioResponse> {
+    const registro = await this.registroDiarioRepository.findOne({
+      where: { id_registroDiario: id },
+      relations: { gastos: true, agente: true },
+    });
 
-  updateAsSupervisor(
-    id: number,
-    dto: CreateRegistroDiarioDto,
-  ): RegistroDiario {
-    if (dto.id_agente == null) {
-      throw new BadRequestException('El registro requiere un agente');
-    }
-    this.agenteService.findOne(dto.id_agente);
-
-    const registro = this.findOne(id);
-    registro.fecha = new Date(dto.fecha);
-    registro.totalVentas = dto.totalVentas;
-    registro.descripcionVentas = dto.descripcionVentas;
-    registro.totalGastos = dto.totalGastos;
-    registro.descripcionGastos = dto.descripcionGastos;
-    registro.observacion = dto.observacion;
-    registro.id_agente = dto.id_agente;
-    return registro;
-  }
-
-  remove(id: number): RegistroDiario {
-    const index = this.registrosDiarios.findIndex(
-      (item) => item.id_registroDiario === id,
-    );
-    if (index === -1) {
+    if (!registro) {
       throw new NotFoundException(`Registro diario ${id} no encontrado`);
     }
 
-    const [eliminado] = this.registrosDiarios.splice(index, 1);
-    return eliminado;
+    const response = this.mapToResponse(registro);
+    await this.registroDiarioRepository.remove(registro);
+    return response;
   }
 }
