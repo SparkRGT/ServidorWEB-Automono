@@ -7,37 +7,83 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
 import { CreateGastoDto } from './dto/create-gasto.dto.js';
 import { UpdateGastoDto } from './dto/update-gasto.dto.js';
 import { GastosService } from './gastos.service.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolUsuario } from '../usuario/entities/usuario.entity.js';
+import type { AuthenticatedUser } from '../auth/jwt.strategy.js';
 
+@ApiTags('Gastos')
+@ApiBearerAuth()
 @Controller('gastos')
 export class GastosController {
   constructor(private readonly gastosService: GastosService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard)
-  create(@Body() dto: CreateGastoDto) {
-    return this.gastosService.create(dto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Crear gasto en un registro propio o autorizado' })
+  @ApiResponse({ status: 201, description: 'Gasto creado' })
+  @ApiResponse({
+    status: 403,
+    description: 'El registro no pertenece al agente',
+  })
+  create(
+    @Body() dto: CreateGastoDto,
+    @Req() request: Request & { user: AuthenticatedUser },
+  ) {
+    return this.gastosService.create(dto, request.user);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.gastosService.findOne(id);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Consultar gasto propio o autorizado' })
+  @ApiParam({ name: 'id', example: 1 })
+  @ApiResponse({ status: 200, description: 'Detalle del gasto' })
+  findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: Request & { user: AuthenticatedUser },
+  ) {
+    return this.gastosService.findOne(id, request.user);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateGastoDto) {
-    return this.gastosService.update(id, dto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Actualizar gasto propio o autorizado' })
+  @ApiResponse({ status: 200, description: 'Gasto actualizado' })
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateGastoDto,
+    @Req() request: Request & { user: AuthenticatedUser },
+  ) {
+    return this.gastosService.update(id, dto, request.user);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.gastosService.remove(id);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Eliminar gasto propio o autorizado' })
+  @ApiResponse({ status: 200, description: 'Gasto eliminado' })
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: Request & { user: AuthenticatedUser },
+  ) {
+    return this.gastosService.remove(id, request.user);
   }
 }

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AgenteService } from '../usuario/agente/agente.service.js';
@@ -6,6 +10,8 @@ import { RegistroDiario } from './entities/registro_diario.entity.js';
 import { CreateRegistroDiarioDto } from './dto/create-registro-diario.dto.js';
 import { UpdateRegistroDiarioDto } from './dto/update-registro-diario.dto.js';
 import { QueryRegistroDto } from './dto/query-registro.dto.js';
+import { RolUsuario } from '../usuario/entities/usuario.entity.js';
+import type { AuthenticatedUser } from '../auth/jwt.strategy.js';
 
 export interface PaginatedRegistroDiarioResponse {
   data: RegistroDiarioResponse[];
@@ -76,7 +82,9 @@ export class RegistroDiarioService {
     return this.mapToResponse({ ...saved, gastos: [], agente });
   }
 
-  async findByAgentOrThrow(idAgente: number): Promise<RegistroDiarioResponse[]> {
+  async findByAgentOrThrow(
+    idAgente: number,
+  ): Promise<RegistroDiarioResponse[]> {
     await this.agenteService.findOne(idAgente);
     return this.findByAgent(idAgente);
   }
@@ -84,19 +92,30 @@ export class RegistroDiarioService {
   async findByAgent(idAgente: number): Promise<RegistroDiarioResponse[]> {
     const registros = await this.registroDiarioRepository.find({
       where: { agente: { id_agente: idAgente } },
-      relations: { gastos: true, agente: true },
+      relations: { gastos: true, agente: { usuario: true } },
       order: { fecha: 'DESC' },
     });
     return registros.map((r) => this.mapToResponse(r));
   }
 
-  async findOne(id: number): Promise<RegistroDiarioResponse> {
+  async findOne(
+    id: number,
+    user: AuthenticatedUser,
+  ): Promise<RegistroDiarioResponse> {
     const registro = await this.registroDiarioRepository.findOne({
       where: { id_registroDiario: id },
-      relations: { gastos: true, agente: true },
+      relations: { gastos: true, agente: { usuario: true } },
     });
     if (!registro) {
       throw new NotFoundException(`Registro diario ${id} no encontrado`);
+    }
+    if (
+      user.rol !== RolUsuario.SUPERVISOR &&
+      registro.agente?.usuario?.id_usuario !== user.userId
+    ) {
+      throw new ForbiddenException(
+        'No puedes consultar registros de otro agente',
+      );
     }
     return this.mapToResponse(registro);
   }
@@ -104,7 +123,16 @@ export class RegistroDiarioService {
   async findAll(
     query: QueryRegistroDto = new QueryRegistroDto(),
   ): Promise<PaginatedRegistroDiarioResponse> {
-    const { page, limit, sortBy, order, search, fechaDesde, fechaHasta, id_agente } = query;
+    const {
+      page,
+      limit,
+      sortBy,
+      order,
+      search,
+      fechaDesde,
+      fechaHasta,
+      id_agente,
+    } = query;
     const queryBuilder = this.registroDiarioRepository
       .createQueryBuilder('registro')
       .leftJoinAndSelect('registro.gastos', 'gasto')
@@ -160,7 +188,9 @@ export class RegistroDiarioService {
     });
 
     if (!registro) {
-      throw new NotFoundException(`Registro diario ${idRegistro} no encontrado`);
+      throw new NotFoundException(
+        `Registro diario ${idRegistro} no encontrado`,
+      );
     }
 
     if (registro.agente?.id_agente !== idAgente) {

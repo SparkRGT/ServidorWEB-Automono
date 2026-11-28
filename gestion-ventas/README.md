@@ -79,45 +79,49 @@ npm run start:prod
 
 ## Endpoints
 
-Las respuestas de autenticación no incluyen hashes de contraseña. Las operaciones de escritura en registros y gastos requieren JWT; las rutas `/supervisor/*` requieren el rol `SUPERVISOR`. Los GET de consulta son públicos salvo los ubicados bajo `/supervisor/*`.
+Las respuestas de autenticación no incluyen hashes de contraseña. Las rutas sensibles usan JWT Bearer y validan el rol y la pertenencia del recurso. La documentación interactiva está disponible en `GET /docs`.
 
-| método   | endpoint                                        | acceso                      | descripción                                                       |
-| -------- | ----------------------------------------------- | --------------------------- | ----------------------------------------------------------------- |
-| `POST`   | `/auth/register`                                | público                     | Registra una cuenta AGENTE y su perfil; no permite elegir el rol. |
-| `POST`   | `/auth/login`                                   | público                     | Devuelve `{ access_token }`.                                      |
-| `POST`   | `/usuarios`                                     | público                     | Crea una cuenta AGENTE y su perfil asociado.                      |
-| `GET`    | `/usuarios`                                     | público                     | Lista usuarios sin contraseña.                                    |
-| `GET`    | `/usuarios/:id`                                 | público                     | Obtiene usuario sin contraseña.                                   |
-| `GET`    | `/agente`                                       | público                     | Lista agentes sin contraseñas.                                    |
-| `GET`    | `/registro-diario/:id`                          | público                     | Obtiene registro, gastos y `totalGastos`.                         |
-| `GET`    | `/registro-diario/:id/gastos`                   | público                     | Lista gastos del registro.                                        |
-| `GET`    | `/registro-diario/agente/:idAgente`             | público                     | Lista registros del agente.                                       |
-| `POST`   | `/registro-diario/agente/:idAgente`             | JWT del agente o supervisor | Crea registro para el agente.                                     |
-| `PATCH`  | `/registro-diario/agente/:idAgente/:idRegistro` | JWT del agente o supervisor | Actualiza registro propio o del agente autorizado.                |
-| `GET`    | `/registro-diario/supervisor`                   | Supervisor                  | Lista registros con filtros y paginación.                         |
-| `PATCH`  | `/registro-diario/supervisor/:id`               | Supervisor                  | Actualiza registro.                                               |
-| `DELETE` | `/registro-diario/supervisor/:id`               | Supervisor                  | Elimina registro.                                                 |
-| `POST`   | `/gastos`                                       | JWT                         | Crea gasto.                                                       |
-| `GET`    | `/gastos/:id`                                   | público                     | Obtiene gasto.                                                    |
-| `PATCH`  | `/gastos/:id`                                   | JWT                         | Actualiza gasto.                                                  |
-| `DELETE` | `/gastos/:id`                                   | JWT                         | Elimina gasto.                                                    |
-| `POST`   | `/supervisor/agentes`                           | Supervisor                  | Crea agente.                                                      |
-| `GET`    | `/supervisor/agentes`                           | Supervisor                  | Lista agentes.                                                    |
-| `DELETE` | `/supervisor/agentes/:id`                       | Supervisor                  | Elimina agente.                                                   |
+| método   | endpoint                                        | acceso                          | descripción                                                       |
+| -------- | ----------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| `POST`   | `/auth/register`                                | público                         | Registra una cuenta AGENTE y su perfil; no permite elegir el rol. |
+| `POST`   | `/auth/login`                                   | público                         | Devuelve `{ access_token }`.                                      |
+| `POST`   | `/usuarios`                                     | público                         | Crea una cuenta AGENTE y su perfil asociado.                      |
+| `GET`    | `/usuarios`                                     | Supervisor                      | Lista usuarios sin contraseña.                                    |
+| `GET`    | `/usuarios/:id`                                 | Supervisor                      | Obtiene usuario sin contraseña.                                   |
+| `GET`    | `/agente`                                       | Supervisor                      | Lista agentes sin contraseñas.                                    |
+| `GET`    | `/registro-diario/:id`                          | Agente propietario o supervisor | Obtiene registro, gastos y `totalGastos`.                         |
+| `GET`    | `/registro-diario/:id/gastos`                   | Agente propietario o supervisor | Lista gastos del registro.                                        |
+| `GET`    | `/registro-diario/agente/:idAgente`             | Agente propietario o supervisor | Lista registros del agente.                                       |
+| `POST`   | `/registro-diario/agente/:idAgente`             | JWT del agente o supervisor     | Crea registro para el agente.                                     |
+| `PATCH`  | `/registro-diario/agente/:idAgente/:idRegistro` | JWT del agente o supervisor     | Actualiza registro propio o del agente autorizado.                |
+| `GET`    | `/registro-diario/supervisor`                   | Supervisor                      | Lista registros con filtros y paginación.                         |
+| `PATCH`  | `/registro-diario/supervisor/:id`               | Supervisor                      | Actualiza registro.                                               |
+| `DELETE` | `/registro-diario/supervisor/:id`               | Supervisor                      | Elimina registro.                                                 |
+| `POST`   | `/gastos`                                       | Agente propietario o supervisor | Crea gasto en registro autorizado.                                |
+| `GET`    | `/gastos/:id`                                   | Agente propietario o supervisor | Obtiene gasto propio o autorizado.                                |
+| `PATCH`  | `/gastos/:id`                                   | Agente propietario o supervisor | Actualiza gasto propio o autorizado.                              |
+| `DELETE` | `/gastos/:id`                                   | Agente propietario o supervisor | Elimina gasto propio o autorizado.                                |
+| `POST`   | `/supervisor/agentes`                           | Supervisor                      | Crea agente.                                                      |
+| `GET`    | `/supervisor/agentes`                           | Supervisor                      | Lista agentes.                                                    |
+| `DELETE` | `/supervisor/agentes/:id`                       | Supervisor                      | Elimina agente.                                                   |
 
-En rutas `/registro-diario/agente/:idAgente`, el ID debe coincidir con el agente asociado al token, excepto para supervisores. Los parámetros de `GET /registro-diario/supervisor` se detallan en la [tabla de query params](#listado-de-registros-diarios-del-supervisor).
+En rutas `/registro-diario/agente/:idAgente`, el ID debe coincidir con el agente asociado al token, excepto para supervisores. Las operaciones sobre gastos también verifican la propiedad a través del registro diario. Los parámetros de `GET /registro-diario/supervisor` se detallan en la [tabla de query params](#listado-de-registros-diarios-del-supervisor).
 
-## Run tests
+Los errores siguen el formato `{ statusCode, timestamp, path, message }`. El filtro global normaliza excepciones HTTP; los errores inesperados se registran con stack trace y responden como `500` sin filtrar detalles internos.
+
+La cuenta supervisora inicial debe provisionarse por un administrador de la base de datos; el registro público crea exclusivamente cuentas `AGENTE` para evitar elevación de privilegios. Después de crear un usuario con `/auth/register`, se puede asignar el rol de forma controlada con `UPDATE usuarios SET rol = 'SUPERVISOR' WHERE email = 'admin@empresa.com';`.
+
+## Pruebas
 
 ```bash
-# unit tests
-$ npm run test
+# unitarias Jest
+npm test
 
 # e2e tests
-$ npm run test:e2e
+npm run test:e2e
 
 # test coverage
-$ npm run test:cov
+npm run test:cov
 ```
 
 ## Deployment

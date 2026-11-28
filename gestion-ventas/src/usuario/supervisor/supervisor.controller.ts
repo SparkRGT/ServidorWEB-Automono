@@ -14,7 +14,15 @@ import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/roles.guard.js';
 import { Roles } from '../../auth/roles.decorator.js';
 import { RolUsuario } from '../entities/usuario.entity.js';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
+@ApiTags('Supervisor')
+@ApiBearerAuth()
 @Controller('supervisor')
 export class SupervisorController {
   constructor(private readonly supervisorService: SupervisorService) {}
@@ -22,6 +30,9 @@ export class SupervisorController {
   @Post('agentes')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Crear agente (supervisor)' })
+  @ApiResponse({ status: 201, description: 'Agente creado' })
+  @ApiResponse({ status: 409, description: 'Correo ya registrado' })
   createAgente(@Body() dto: CreateAgenteDto) {
     return this.supervisorService.createAgente(dto);
   }
@@ -29,6 +40,8 @@ export class SupervisorController {
   @Get('agentes')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Listar agentes (supervisor)' })
+  @ApiResponse({ status: 200, description: 'Lista de agentes' })
   findAgentes() {
     return this.supervisorService.findAgentes();
   }
@@ -36,8 +49,9 @@ export class SupervisorController {
   @Delete('agentes/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
+  @ApiOperation({ summary: 'Eliminar agente (supervisor)' })
+  @ApiResponse({ status: 200, description: 'Agente eliminado' })
   removeAgente(@Param('id', ParseIntPipe) id: number) {
     return this.supervisorService.removeAgente(id);
   }
-
 }
