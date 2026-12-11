@@ -1,5 +1,26 @@
 # CHANGELOG - API (Gestión de Ventas)
 
+## Integración con el cliente web
+
+- `POST /auth/login` ahora devuelve `access_token`, `rol`, `nombre` e `id_agente` para que el cliente conserve la sesión sin decodificar el JWT.
+- CORS se configura con `CORS_ORIGIN`. Swagger declara el servidor local y, si difiere, el de `API_PUBLIC_URL`.
+
+
+
+## [Versión 3.2.0] - Evidencias E2E y contrato de seguridad
+
+- Se añadieron pruebas HTTP E2E para validación de entrada, login, ausencia de token, autorización por rol y creación de gastos.
+- Las pruebas E2E son aisladas y usan servicios/tokens de prueba para no requerir PostgreSQL; el README declara el alcance de estos mocks.
+- Se documentaron respuestas `401` y `403` en operaciones protegidas mediante el decorador `ApiAuthErrors`.
+- Se preparó el informe Word de la etapa y el registro de resultados en `evidence/`.
+
+## [Versión 3.1.0] - Componentes transversales y pruebas unitarias
+
+- Se añadió un middleware HTTP que registra método, ruta, estado y duración, sin cabeceras de autorización ni cuerpos.
+- Se añadió un interceptor global que mide el tiempo de las respuestas exitosas sin ocultar errores.
+- Se ampliaron las pruebas Jest de gastos y registros diarios: alta autorizada, recurso inexistente, acceso ajeno, cálculo de `totalGastos` y delegación del controlador.
+- Esta versión aportó cobertura de servicios Jest y componentes transversales; los pendientes de entrega de esa etapa se completan en la versión 3.2.0.
+
 ## [Versión 3.0.0] - Autorización, OpenAPI y pruebas automatizadas
 
 - Se añadió validación efectiva de roles AGENTE/SUPERVISOR en las operaciones sensibles.

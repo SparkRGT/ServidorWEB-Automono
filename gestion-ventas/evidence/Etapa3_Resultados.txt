@@ -1,0 +1,35 @@
+GESTIÓN DE VENTAS — ETAPA 3: AUTORIZACIÓN, CALIDAD Y DOCUMENTACIÓN
+Fecha de verificación: 29 de noviembre de 2026
+
+Comandos ejecutados desde gestion-ventas/
+
+1) npm test
+Test Suites: 4 passed, 4 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+
+2) npm run test:e2e
+Test Files  1 passed (1)
+Tests       5 passed (5)
+
+Casos E2E HTTP incluidos:
+- DTO de login inválido: HTTP 400; AuthService no es invocado.
+- Login válido: HTTP 201 y respuesta con access_token.
+- POST /gastos sin token: HTTP 401 con formato de error API.
+- Token AGENTE en ruta solo SUPERVISOR: HTTP 403.
+- POST /gastos válido con token AGENTE: HTTP 201.
+
+3) npm run build
+Resultado: compilación NestJS completada sin errores.
+
+4) npm run lint
+Resultado: oxlint completado sin errores.
+
+Alcance y reproducibilidad
+Las E2E montan un módulo Nest HTTP aislado. Los servicios y tokens se simulan para
+probar el routing, ValidationPipe global, guards/roles y contrato HTTP sin una base
+PostgreSQL. No prueban la persistencia PostgreSQL ni el hashing y firma JWT reales de
+AuthService. Las unitarias con mocks cubren reglas de negocio de gastos y registros.
+
+Swagger: iniciar la API con .env configurado y visitar http://localhost:3050/docs.
+Nota: las pruebas de servidor HTTP requieren permiso del sistema para abrir loopback.

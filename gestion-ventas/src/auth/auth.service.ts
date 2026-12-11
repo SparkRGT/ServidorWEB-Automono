@@ -11,6 +11,7 @@ import { Agente } from '../usuario/agente/entities/agente.entity.js';
 import { RolUsuario, Usuario } from '../usuario/entities/usuario.entity.js';
 import type { UsuarioPublico } from '../usuario/usuario-publico.interface.js';
 import { LoginDto } from './dto/login.dto.js';
+import { LoginResponseDto } from './dto/login-response.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
 @Injectable()
@@ -18,6 +19,8 @@ export class AuthService {
   constructor(
     @InjectRepository(Usuario)
     private readonly usuarioRepository: Repository<Usuario>,
+    @InjectRepository(Agente)
+    private readonly agenteRepository: Repository<Agente>,
     private readonly dataSource: DataSource,
     private readonly jwtService: JwtService,
   ) {}
@@ -70,7 +73,7 @@ export class AuthService {
     }
   }
 
-  async login(dto: LoginDto): Promise<{ access_token: string }> {
+  async login(dto: LoginDto): Promise<LoginResponseDto> {
     const usuario = await this.usuarioRepository
       .createQueryBuilder('usuario')
       .addSelect('usuario.password')
@@ -84,11 +87,18 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
+    const agente = await this.agenteRepository.findOne({
+      where: { usuario: { id_usuario: usuario.id_usuario } },
+    });
+
     return {
       access_token: await this.jwtService.signAsync({
         sub: usuario.id_usuario,
         rol: usuario.rol,
       }),
+      rol: usuario.rol,
+      nombre: usuario.nombre,
+      id_agente: agente?.id_agente ?? null,
     };
   }
 

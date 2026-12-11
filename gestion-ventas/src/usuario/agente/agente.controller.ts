@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../../auth/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/roles.guard.js';
 import { Roles } from '../../auth/roles.decorator.js';
 import { RolUsuario } from '../entities/usuario.entity.js';
+import { ApiAuthErrors } from '../../common/decorators/api-auth-errors.decorator.js';
 
 @ApiTags('Agentes')
 @ApiBearerAuth()
@@ -16,6 +17,7 @@ export class AgenteController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Listar agentes (supervisor)' })
+  @ApiAuthErrors()
   findAll() {
     return this.agenteService.findAll();
   }

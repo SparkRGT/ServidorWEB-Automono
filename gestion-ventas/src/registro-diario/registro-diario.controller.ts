@@ -30,6 +30,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '../auth/jwt.strategy.js';
+import { ApiAuthErrors } from '../common/decorators/api-auth-errors.decorator.js';
 
 @ApiTags('Registros diarios')
 @ApiBearerAuth()
@@ -44,6 +45,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Listar gastos de un registro propio o autorizado' })
+  @ApiAuthErrors()
   findExpenses(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: Request & { user: AuthenticatedUser },
@@ -55,6 +57,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard, AgenteOwnershipGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Crear registro diario para un agente autorizado' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 201, description: 'Registro creado' })
   @ApiResponse({
     status: 403,
@@ -71,6 +74,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard, AgenteOwnershipGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Listar registros propios o autorizados' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Registros ordenados por fecha' })
   findOwnRecords(@Param('idAgente', ParseIntPipe) idAgente: number) {
     return this.registroDiarioService.findByAgentOrThrow(idAgente);
@@ -80,6 +84,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard, AgenteOwnershipGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Actualizar registro propio o autorizado' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Registro actualizado' })
   updateOwnRecord(
     @Param('idAgente', ParseIntPipe) idAgente: number,
@@ -93,6 +98,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Listar registros con filtros y paginación' })
+  @ApiAuthErrors()
   @ApiResponse({
     status: 200,
     description: 'Registros y metadatos de paginación',
@@ -123,6 +129,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Actualizar cualquier registro (supervisor)' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Registro actualizado' })
   updateAsSupervisor(
     @Param('id', ParseIntPipe) id: number,
@@ -135,6 +142,7 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Eliminar registro (supervisor)' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Registro eliminado' })
   removeAsSupervisor(@Param('id', ParseIntPipe) id: number) {
     return this.registroDiarioService.remove(id);
@@ -144,10 +152,12 @@ export class RegistroDiarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Consultar registro propio o autorizado' })
+  @ApiAuthErrors()
   @ApiResponse({
     status: 200,
     description: 'Registro diario con total de gastos',
   })
+  @ApiResponse({ status: 404, description: 'Registro no encontrado' })
   findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: Request & { user: AuthenticatedUser },

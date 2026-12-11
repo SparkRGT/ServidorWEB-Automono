@@ -26,6 +26,7 @@ import { RolesGuard } from '../auth/roles.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolUsuario } from '../usuario/entities/usuario.entity.js';
 import type { AuthenticatedUser } from '../auth/jwt.strategy.js';
+import { ApiAuthErrors } from '../common/decorators/api-auth-errors.decorator.js';
 
 @ApiTags('Gastos')
 @ApiBearerAuth()
@@ -37,7 +38,13 @@ export class GastosController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Crear gasto en un registro propio o autorizado' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 201, description: 'Gasto creado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Concepto, monto o registro con formato inválido',
+  })
+  @ApiResponse({ status: 404, description: 'Registro diario no encontrado' })
   @ApiResponse({
     status: 403,
     description: 'El registro no pertenece al agente',
@@ -53,6 +60,7 @@ export class GastosController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Consultar gasto propio o autorizado' })
+  @ApiAuthErrors()
   @ApiParam({ name: 'id', example: 1 })
   @ApiResponse({ status: 200, description: 'Detalle del gasto' })
   findOne(
@@ -66,6 +74,7 @@ export class GastosController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Actualizar gasto propio o autorizado' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Gasto actualizado' })
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -79,6 +88,7 @@ export class GastosController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.AGENTE, RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Eliminar gasto propio o autorizado' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Gasto eliminado' })
   remove(
     @Param('id', ParseIntPipe) id: number,

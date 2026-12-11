@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { jest } from '@jest/globals';
 import { GastosService } from './gastos.service.js';
 import { RolUsuario } from '../usuario/entities/usuario.entity.js';
@@ -39,6 +39,36 @@ describe('GastosService autorización', () => {
   });
 
   const otroAgente = { userId: 8, rol: RolUsuario.AGENTE };
+  const supervisor = { userId: 1, rol: RolUsuario.SUPERVISOR };
+
+  it('permite a un supervisor crear un gasto en un registro existente', async () => {
+    gastoRepository.create.mockImplementation((value) => value);
+    gastoRepository.save.mockImplementation(async (value) => ({
+      ...value,
+      id_gasto: 9,
+      registroDiario: registro,
+    }));
+
+    const result = await gastos.create(
+      { concepto: 'Taxi', monto: 4.5, id_registroDiario: 12 },
+      supervisor,
+    );
+
+    expect(gastoRepository.save).toHaveBeenCalled();
+    expect(result).toMatchObject({
+      id_gasto: 9,
+      concepto: 'Taxi',
+      monto: 4.5,
+      id_registroDiario: 12,
+    });
+  });
+
+  it('rechaza consultar un gasto inexistente', async () => {
+    gastoRepository.findOne.mockResolvedValue(null);
+    await expect(gastos.findOne(99, supervisor)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
 
   it('impide crear gastos en registros de otro agente', async () => {
     await expect(

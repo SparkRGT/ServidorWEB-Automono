@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { jest } from '@jest/globals';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -32,6 +33,42 @@ describe('RegistroDiarioService', () => {
     }).compile();
 
     service = moduleRef.get<RegistroDiarioService>(RegistroDiarioService);
+  });
+
+  it('calcula totalGastos a partir de los gastos asociados', async () => {
+    const repository = moduleRef.get(getRepositoryToken(RegistroDiario));
+    repository.findOne.mockResolvedValue({
+      id_registroDiario: 1,
+      fecha: '2026-05-14',
+      totalVentas: '100.00',
+      descripcionVentas: null,
+      observacion: null,
+      agente: { id_agente: 2, usuario: { id_usuario: 7 } },
+      gastos: [{ monto: '10.50' }, { monto: '2.25' }],
+    });
+
+    const result = await service.findOne(1, {
+      userId: 7,
+      rol: RolUsuario.AGENTE,
+    });
+
+    expect(result.totalGastos).toBe(12.75);
+    expect(result.totalVentas).toBe(100);
+  });
+
+  it('impide consultar el registro de otro agente', async () => {
+    const repository = moduleRef.get(getRepositoryToken(RegistroDiario));
+    repository.findOne.mockResolvedValue({
+      id_registroDiario: 1,
+      fecha: '2026-05-14',
+      totalVentas: '100.00',
+      agente: { id_agente: 2, usuario: { id_usuario: 7 } },
+      gastos: [],
+    });
+
+    await expect(
+      service.findOne(1, { userId: 8, rol: RolUsuario.AGENTE }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('rechaza un registro inexistente', async () => {

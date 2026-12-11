@@ -1,0 +1,89 @@
+:root {
+  color: #1c2430;
+  background: #f4f6f8;
+  font-family: "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+a { color: #0b5cab; }
+
+.pagina {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.estrecha { max-width: 440px; }
+
+h1 { margin: 0 0 8px; font-size: 1.7rem; }
+
+h2 { margin: 0 0 12px; font-size: 1.15rem; }
+
+.ayuda { margin: 0 0 16px; color: #526173; }
+
+.barra, .fila {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.panel, .lista li {
+  background: #fff;
+  border: 1px solid #d7dee7;
+  border-radius: 10px;
+}
+
+.panel { padding: 16px; display: grid; gap: 12px; }
+
+label { display: grid; gap: 6px; font-weight: 600; }
+
+input, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b7c2cf;
+  border-radius: 8px;
+  font: inherit;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #0b5cab;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.55; cursor: default; }
+
+.secundario { background: #fff; color: #0b5cab; border: 1px solid #0b5cab; }
+
+.aviso {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #8a1f17;
+}
+
+.lista { list-style: none; padding: 0; display: grid; gap: 8px; }
+
+.lista a, .lista li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px 14px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.datos p { margin: 0; }

@@ -19,6 +19,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
 import { Roles } from './auth/roles.decorator.js';
 import { RolUsuario } from './usuario/entities/usuario.entity.js';
+import { ApiAuthErrors } from './common/decorators/api-auth-errors.decorator.js';
 
 @ApiTags('Usuarios')
 @Controller('usuarios')
@@ -40,6 +41,7 @@ export class UsuarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Listar usuarios (supervisor)' })
+  @ApiAuthErrors()
   findAll() {
     return this.usuarioService.findAll();
   }
@@ -49,6 +51,7 @@ export class UsuarioController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Consultar usuario (supervisor)' })
+  @ApiAuthErrors()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.usuarioService.findOne(id);
   }

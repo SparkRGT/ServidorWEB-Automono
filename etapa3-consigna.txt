@@ -1,0 +1,80 @@
+﻿
+
+CARRERA DE TECNOLOGÍAS DE LA INFORMACIÓN
+TRABAJO AUTÓNOMO TERCERA ETAPA
+DESARROLLO BACKEND WEB CON NESTJS
+
+Nivel: 7
+Docente: Edgardo Panchana Flores
+Fecha de entrega: SEMANA 11
+Calificación: 10 puntos
+
+Tema  Autorización calidad y documentación
+Objetivos
+Aplicar autorización basada en roles y reglas de acceso coherentes con el dominio.
+Estandarizar errores y respuestas transversales de la API.
+Documentar y probar los flujos críticos antes de integrarlos con el cliente web.
+Instrucciones generales
+Sobre los grupos. El trabajo es grupal y tendrá un máximo de cuatro integrantes. Cada integrante debe participar de forma verificable en el repositorio mediante commits y poder explicar la parte desarrollada.
+Sobre la colaboración. El código fuente se administrará con Git y GitHub. El equipo puede reunirse presencialmente o mediante una plataforma colaborativa; las decisiones técnicas relevantes deben quedar registradas en el repositorio o en el documento de entrega.
+Sobre la integridad académica. Cualquier indicio de copia o plagio se calificará con cero. Se permite usar herramientas de inteligencia artificial como apoyo, pero el conocimiento del proyecto será validado durante la revisión y la demostración.
+Descripción general
+Convertir la API autenticada en un servicio verificable y utilizable por otros equipos. La etapa exige reglas de autorización, manejo transversal de respuestas, documentación OpenAPI y pruebas automatizadas de los flujos críticos.
+Requisitos técnicos de la etapa
+Todos los puntos son obligatorios y se acumulan sobre las etapas anteriores. El grupo puede elegir su temática, pero debe demostrar estos requisitos con su propio dominio.
+1. Continuidad. Mantener operativos los requisitos de las Etapas 1 y 2. Resolver las observaciones recibidas y registrar los cambios relevantes en el README o changelog.
+2. Roles y autorización. Definir al menos dos roles. Implementar decorador de roles y guard de autorización; cada operación sensible debe declarar quién puede ejecutarla. Proteger también la modificación o eliminación de recursos propios cuando aplique.
+3. Manejo transversal. Aplicar un formato consistente para errores. Incorporar al menos un filtro, pipe o interceptor global con una responsabilidad clara y sin ocultar errores de programación.
+4. Swagger OpenAPI. Publicar Swagger con título, versión, autenticación Bearer, DTOs, parámetros de consulta, respuestas esperadas y ejemplos de los endpoints principales.
+5. Pruebas unitarias. Crear pruebas Jest para servicios con mocks de repositorios. Cubrir al menos tres reglas de negocio o casos de error significativos.
+6. Pruebas E2E. Crear pruebas de integración HTTP para, como mínimo, validación inválida, login, ruta protegida sin token, acceso por rol y una operación CRUD crítica.
+7. Calidad del repositorio. Mantener scripts de prueba y compilación, documentación de cómo ejecutarlos y commits atribuibles a los integrantes.
+Evidencias y entrega
+Enlace a Swagger disponible localmente o publicado, con instrucciones de acceso.
+Documento Word de la etapa con matriz de roles, catálogo de endpoints y resumen de casos de prueba.
+Salida o capturas de pruebas unitarias y E2E exitosas.
+El documento debe subirse al aula virtual en la fecha indicada. Cada integrante realizará la entrega individual que establezca Moodle. La fecha exacta y cualquier política de retraso se rigen por el aula virtual.
+Integrantes
+Escriba los nombres y apellidos de los integrantes del grupo:
+1. ________________________________________________________________
+2. ________________________________________________________________
+3. ________________________________________________________________
+4. ________________________________________________________________
+Recursos tecnológicos
+Software: Node.js, NestJS CLI, PostgreSQL, Git, GitHub y cliente HTTP. Desde la Etapa 4: React, Vite y Docker. Hardware: computador con conexión a Internet.
+
+Rúbrica de calificación
+La calificación se asigna sobre 10 puntos. La columna parcial se aplica cuando la evidencia demuestra un cumplimiento incompleto, pero verificable.
+Parámetro
+Total
+Parcial
+Ninguno
+Puntaje
+Autorización por roles
+Roles, decorador y guard protegen operaciones de acuerdo con reglas claras.
+La autorización es parcial o tiene reglas inconsistentes.
+No hay autorización funcional.
+2
+Manejo transversal
+Errores y respuestas siguen un formato consistente mediante componentes NestJS adecuados.
+La estandarización es incompleta.
+No hay manejo transversal.
+1
+Documentación Swagger
+Contrato OpenAPI completo, navegable y coherente con la API.
+Documentación parcial o desactualizada.
+No existe documentación útil.
+2
+Pruebas unitarias
+Pruebas significativas de servicios y reglas de negocio con mocks adecuados.
+Pruebas escasas o con cobertura superficial.
+No presenta pruebas unitarias.
+2
+Pruebas E2E y repositorio
+Flujos HTTP críticos automatizados, scripts claros y evidencia verificable.
+Faltan casos críticos o evidencia parcial.
+No hay E2E verificable.
+3
+TOTAL
+10
+

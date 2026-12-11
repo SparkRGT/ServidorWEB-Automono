@@ -20,6 +20,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiAuthErrors } from '../../common/decorators/api-auth-errors.decorator.js';
 
 @ApiTags('Supervisor')
 @ApiBearerAuth()
@@ -31,6 +32,7 @@ export class SupervisorController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Crear agente (supervisor)' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 201, description: 'Agente creado' })
   @ApiResponse({ status: 409, description: 'Correo ya registrado' })
   createAgente(@Body() dto: CreateAgenteDto) {
@@ -41,6 +43,7 @@ export class SupervisorController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Listar agentes (supervisor)' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Lista de agentes' })
   findAgentes() {
     return this.supervisorService.findAgentes();
@@ -50,6 +53,7 @@ export class SupervisorController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.SUPERVISOR)
   @ApiOperation({ summary: 'Eliminar agente (supervisor)' })
+  @ApiAuthErrors()
   @ApiResponse({ status: 200, description: 'Agente eliminado' })
   removeAgente(@Param('id', ParseIntPipe) id: number) {
     return this.supervisorService.removeAgente(id);

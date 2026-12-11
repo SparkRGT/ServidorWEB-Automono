@@ -44,6 +44,8 @@ Configura `.env` antes de iniciar el servidor:
 | `DB_NAME`        | Nombre de base de datos existente         | `gestion_ventas` |
 | `JWT_SECRET`     | Secreto largo y aleatorio para firmar JWT | —                |
 | `JWT_EXPIRES_IN` | Duración del token                        | `1d`             |
+| `API_PUBLIC_URL` | URL pública de la API, sin barra final    | `http://localhost:3050` |
+| `CORS_ORIGIN`    | Orígenes del cliente, separados por coma  | `http://localhost:5173` |
 
 La base de datos PostgreSQL debe existir, aunque esté vacía. Al iniciar la aplicación, TypeORM ejecuta las migraciones pendientes. `synchronize` permanece en `false`; el esquema se modifica únicamente mediante migraciones.
 
@@ -84,7 +86,7 @@ Las respuestas de autenticación no incluyen hashes de contraseña. Las rutas se
 | método   | endpoint                                        | acceso                          | descripción                                                       |
 | -------- | ----------------------------------------------- | ------------------------------- | ----------------------------------------------------------------- |
 | `POST`   | `/auth/register`                                | público                         | Registra una cuenta AGENTE y su perfil; no permite elegir el rol. |
-| `POST`   | `/auth/login`                                   | público                         | Devuelve `{ access_token }`.                                      |
+| `POST`   | `/auth/login`                                   | público                         | Devuelve `{ access_token, rol, nombre, id_agente }`.              |
 | `POST`   | `/usuarios`                                     | público                         | Crea una cuenta AGENTE y su perfil asociado.                      |
 | `GET`    | `/usuarios`                                     | Supervisor                      | Lista usuarios sin contraseña.                                    |
 | `GET`    | `/usuarios/:id`                                 | Supervisor                      | Obtiene usuario sin contraseña.                                   |
@@ -109,6 +111,8 @@ En rutas `/registro-diario/agente/:idAgente`, el ID debe coincidir con el agente
 
 Los errores siguen el formato `{ statusCode, timestamp, path, message }`. El filtro global normaliza excepciones HTTP; los errores inesperados se registran con stack trace y responden como `500` sin filtrar detalles internos.
 
+Cada solicitud pasa por un middleware que registra método, ruta, estado y duración, sin guardar cabeceras `Authorization`, cuerpos ni contraseñas. Un interceptor global mide el tiempo de las respuestas exitosas. Ninguno de los dos reemplaza las reglas de negocio ni oculta excepciones.
+
 La cuenta supervisora inicial debe provisionarse por un administrador de la base de datos; el registro público crea exclusivamente cuentas `AGENTE` para evitar elevación de privilegios. Después de crear un usuario con `/auth/register`, se puede asignar el rol de forma controlada con `UPDATE usuarios SET rol = 'SUPERVISOR' WHERE email = 'admin@empresa.com';`.
 
 ## Pruebas
@@ -123,6 +127,34 @@ npm run test:e2e
 # test coverage
 npm run test:cov
 ```
+
+Las pruebas unitarias (`npm test`) no usan PostgreSQL ni red. Cubren la creación autorizada de un gasto, el rechazo de un gasto inexistente, la prohibición de operar sobre gastos o registros de otro agente, el cálculo de `totalGastos` y la delegación del controlador de gastos hacia el servicio.
+
+Las pruebas HTTP de `test/api.e2e-spec.ts` cubren validación de DTO, login, token ausente, autorización por rol y creación de gasto. Para que puedan ejecutarse sin credenciales ni una base local, usan servicios simulados y tokens de prueba; comprueban routing, pipes globales, guards y contrato HTTP, pero no sustituyen una prueba de integración con PostgreSQL ni verifican el hashing/JWT de `AuthService` real.
+
+Los resultados verificados se incluyen dentro de la copia completada de la guía en [`evidence/Guia_Etapa3_Completada_con_Evidencias.docx`](evidence/Guia_Etapa3_Completada_con_Evidencias.docx) y se resumen también en [`evidence/Etapa3_Resultados.txt`](evidence/Etapa3_Resultados.txt).
+
+## Entornos
+
+CORS solo acepta los orígenes de `CORS_ORIGIN`. Swagger publica el servidor local y, si `API_PUBLIC_URL` es distinta, también el de producción.
+
+| entorno    | API                         | Swagger                         | Cliente web              |
+| ---------- | --------------------------- | ------------------------------- | ------------------------ |
+| Local      | `http://localhost:3050`     | `http://localhost:3050/docs`    | `http://localhost:5173`  |
+| Producción | valor de `API_PUBLIC_URL`   | `{API_PUBLIC_URL}/docs`         | origen público dentro de `CORS_ORIGIN` |
+
+Ejemplo de producción, cuando la API y el cliente ya estén publicados:
+
+```text
+API_PUBLIC_URL=https://api.ejemplo.com
+CORS_ORIGIN=https://ventas.ejemplo.com
+```
+
+En local, `CORS_ORIGIN` debe incluir `http://localhost:5173`. Si hace falta permitir ambos a la vez: `CORS_ORIGIN=http://localhost:5173,https://ventas.ejemplo.com`.
+
+El cliente vive en [`../cliente`](../cliente). Desde esa carpeta, copia `.env.example` a `.env` y arranca con `npm install` y `npm run dev`. `VITE_API_URL` apunta a la API local o al valor de `API_PUBLIC_URL` en producción.
+
+La guía docente de [integración de la semana 13](https://epanchanaf.github.io/nestjs-course/semana-13/proyecto-integrador) y [contrato de la semana 14](https://epanchanaf.github.io/nestjs-course/semana-14/proyecto-integrador) se usó como referencia complementaria.
 
 ## Deployment
 
@@ -221,7 +253,7 @@ Ejemplo: `GET /registro-diario/supervisor?page=1&limit=10&sortBy=fecha&order=DES
 
 ### Autenticación y autorización
 
-Las operaciones `POST`, `PATCH` y `DELETE` de `/registro-diario` y `/gastos` requieren `Authorization: Bearer <access_token>`. Las consultas GET de registros y gastos son públicas, excepto las rutas bajo `/supervisor/*`, que requieren un token de usuario con rol `SUPERVISOR`. En rutas protegidas `/registro-diario/agente/:idAgente`, el ID debe corresponder al agente vinculado al token; un supervisor puede operar sobre cualquier agente.
+Las operaciones de `/registro-diario` y `/gastos` requieren `Authorization: Bearer <access_token>`. El rol y la pertenencia del recurso se validan en cada ruta, incluidas las consultas. En rutas `/registro-diario/agente/:idAgente`, el ID debe corresponder al agente vinculado al token; un supervisor puede operar sobre cualquier agente.
 
 `requests.http` contiene los requests para comprobar el control de acceso de `POST /gastos`. Con el servidor y la base de datos activos, configura `email`, `password` y `registroDiarioId` al inicio del archivo con un agente y un registro existentes. Resultado esperado:
 
