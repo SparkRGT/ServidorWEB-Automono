@@ -132,6 +132,8 @@ Las pruebas unitarias (`npm test`) no usan PostgreSQL ni red. Cubren la creació
 
 Las pruebas HTTP de `test/api.e2e-spec.ts` cubren validación de DTO, login, token ausente, autorización por rol y creación de gasto. Para que puedan ejecutarse sin credenciales ni una base local, usan servicios simulados y tokens de prueba; comprueban routing, pipes globales, guards y contrato HTTP, pero no sustituyen una prueba de integración con PostgreSQL ni verifican el hashing/JWT de `AuthService` real.
 
+En cada push a `main` y en cada pull request, GitHub Actions ejecuta [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): instala las dependencias con `npm ci`, compila la API y corre `npm test` y `npm run test:e2e`. El resultado queda en la pestaña Actions del repositorio. Esas pruebas no necesitan PostgreSQL.
+
 Los resultados verificados se incluyen dentro de la copia completada de la guía en [`evidence/Guia_Etapa3_Completada_con_Evidencias.docx`](evidence/Guia_Etapa3_Completada_con_Evidencias.docx) y se resumen también en [`evidence/Etapa3_Resultados.txt`](evidence/Etapa3_Resultados.txt).
 
 ## Entornos
