@@ -2,27 +2,20 @@
 
 API NestJS de gestión de ventas y cliente web en React, Vite y TypeScript.
 
-## URLs
+## Inicio local
 
-| entorno    | API                       | Swagger                      | Cliente                 |
-| ---------- | ------------------------- | ---------------------------- | ----------------------- |
-| Local      | http://localhost:3050     | http://localhost:3050/docs   | http://localhost:5173   |
-| Producción | valor de `API_PUBLIC_URL` | `{API_PUBLIC_URL}/docs`      | origen de `CORS_ORIGIN` |
-
-## Ejecutar en local
+Desde la raíz del repositorio, ejecuta el único procedimiento de inicio:
 
 ```bash
-cd gestion-ventas
-npm install
-# crea .env a partir de .env.example y completa la base de datos
-npm run start:dev
+docker compose -f gestion-ventas/compose.yaml up --build
 ```
 
-```bash
-cd cliente
-npm install
-# crea .env a partir de .env.example
-npm run dev
-```
+Compose inicia PostgreSQL, ejecuta la API y sirve el cliente. La API aplica las migraciones pendientes en el arranque.
 
-La configuración de CORS, Swagger y variables está descrita en [gestion-ventas/README.md](gestion-ventas/README.md).
+| servicio | URL |
+| --- | --- |
+| Cliente | http://localhost:8080 |
+| API | http://localhost:3050 |
+| Swagger | http://localhost:3050/docs |
+
+La configuración de CORS, las variables de entorno, los contenedores y el despliegue están descritos en [gestion-ventas/README.md](gestion-ventas/README.md).

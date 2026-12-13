@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres_local_only}
+      POSTGRES_DB: ${DB_NAME:-gestion_ventas}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: gestion-ventas/Dockerfile
+    environment:
+      PORT: 3050
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres_local_only}
+      DB_NAME: ${DB_NAME:-gestion_ventas}
+      JWT_SECRET: ${JWT_SECRET:-local_only_change_before_deploy}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:3050}
+    ports:
+      - '3050:3050'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  cliente:
+    build:
+      context: ..
+      dockerfile: gestion-ventas/Dockerfile.client
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3050}
+    ports:
+      - '8080:80'
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

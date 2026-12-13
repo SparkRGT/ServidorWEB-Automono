@@ -34,16 +34,16 @@ Copy-Item .env.example .env
 
 Configura `.env` antes de iniciar el servidor:
 
-| variable         | descripción                               | valor de ejemplo |
-| ---------------- | ----------------------------------------- | ---------------- |
-| `PORT`           | Puerto HTTP                               | `3050`           |
-| `DB_HOST`        | Host PostgreSQL                           | `localhost`      |
-| `DB_PORT`        | Puerto PostgreSQL                         | `5432`           |
-| `DB_USER`        | Usuario de base de datos                  | `postgres`       |
-| `DB_PASSWORD`    | Contraseña de base de datos               | —                |
-| `DB_NAME`        | Nombre de base de datos existente         | `gestion_ventas` |
-| `JWT_SECRET`     | Secreto largo y aleatorio para firmar JWT | —                |
-| `JWT_EXPIRES_IN` | Duración del token                        | `1d`             |
+| variable         | descripción                               | valor de ejemplo        |
+| ---------------- | ----------------------------------------- | ----------------------- |
+| `PORT`           | Puerto HTTP                               | `3050`                  |
+| `DB_HOST`        | Host PostgreSQL                           | `localhost`             |
+| `DB_PORT`        | Puerto PostgreSQL                         | `5432`                  |
+| `DB_USER`        | Usuario de base de datos                  | `postgres`              |
+| `DB_PASSWORD`    | Contraseña de base de datos               | —                       |
+| `DB_NAME`        | Nombre de base de datos existente         | `gestion_ventas`        |
+| `JWT_SECRET`     | Secreto largo y aleatorio para firmar JWT | —                       |
+| `JWT_EXPIRES_IN` | Duración del token                        | `1d`                    |
 | `API_PUBLIC_URL` | URL pública de la API, sin barra final    | `http://localhost:3050` |
 | `CORS_ORIGIN`    | Orígenes del cliente, separados por coma  | `http://localhost:5173` |
 
@@ -138,10 +138,14 @@ Los resultados verificados se incluyen dentro de la copia completada de la guía
 
 CORS solo acepta los orígenes de `CORS_ORIGIN`. Swagger publica el servidor local y, si `API_PUBLIC_URL` es distinta, también el de producción.
 
-| entorno    | API                         | Swagger                         | Cliente web              |
-| ---------- | --------------------------- | ------------------------------- | ------------------------ |
-| Local      | `http://localhost:3050`     | `http://localhost:3050/docs`    | `http://localhost:5173`  |
-| Producción | valor de `API_PUBLIC_URL`   | `{API_PUBLIC_URL}/docs`         | origen público dentro de `CORS_ORIGIN` |
+| entorno    | API                       | Swagger                      | Cliente web                                                        |
+| ---------- | ------------------------- | ---------------------------- | ------------------------------------------------------------------ |
+| Local      | `http://localhost:3050`   | `http://localhost:3050/docs` | `http://localhost:8080` (Compose) o `http://localhost:5173` (Vite) |
+| Producción | valor de `API_PUBLIC_URL` | `{API_PUBLIC_URL}/docs`      | origen público dentro de `CORS_ORIGIN`                             |
+
+`CORS_ORIGIN` admite una lista separada por comas de orígenes completos (esquema, host y puerto, sin rutas), por ejemplo `http://localhost:8080,https://ventas.ejemplo.com`. La API compara esos orígenes con el encabezado `Origin` del navegador. No se habilitan credenciales de cookies; el cliente envía el JWT como Bearer. `API_PUBLIC_URL` define el servidor de producción que aparece en Swagger. El servidor local se deriva de `PORT`.
+
+Swagger en `/docs` documenta las rutas que consume el cliente: `POST /auth/login`, `GET /registro-diario/agente/{idAgente}` para agentes o `GET /registro-diario/supervisor` para supervisores, `GET /registro-diario/{id}` y `POST /gastos`. También expone las demás operaciones de la API, sus parámetros, esquemas y errores de autorización.
 
 Ejemplo de producción, cuando la API y el cliente ya estén publicados:
 
@@ -150,9 +154,31 @@ API_PUBLIC_URL=https://api.ejemplo.com
 CORS_ORIGIN=https://ventas.ejemplo.com
 ```
 
-En local, `CORS_ORIGIN` debe incluir `http://localhost:5173`. Si hace falta permitir ambos a la vez: `CORS_ORIGIN=http://localhost:5173,https://ventas.ejemplo.com`.
+En local con Vite, `CORS_ORIGIN` debe incluir `http://localhost:5173`; con Compose, usa `http://localhost:8080`. Se pueden permitir ambos junto con producción, por ejemplo `CORS_ORIGIN=http://localhost:5173,http://localhost:8080,https://ventas.ejemplo.com`.
 
 El cliente vive en [`../cliente`](../cliente). Desde esa carpeta, copia `.env.example` a `.env` y arranca con `npm install` y `npm run dev`. `VITE_API_URL` apunta a la API local o al valor de `API_PUBLIC_URL` en producción.
+
+## Inicio único con Docker Compose
+
+Desde la raíz del repositorio, ejecuta:
+
+```bash
+docker compose -f gestion-ventas/compose.yaml up --build
+```
+
+Este comando levanta PostgreSQL, espera a que acepte conexiones, inicia la API y sirve el cliente. La API ejecuta las migraciones pendientes al arrancar. URLs locales:
+
+| servicio | URL                          |
+| -------- | ---------------------------- |
+| Cliente  | `http://localhost:8080`      |
+| API      | `http://localhost:3050`      |
+| Swagger  | `http://localhost:3050/docs` |
+
+Para detener los servicios usa `Ctrl+C`; para detenerlos en segundo plano ejecuta `docker compose -f gestion-ventas/compose.yaml down`. Los datos de PostgreSQL se conservan en el volumen `postgres_data`; para reiniciar el entorno con datos vacíos, elimina ese volumen con `docker compose -f gestion-ventas/compose.yaml down -v`.
+
+Compose toma las variables del entorno o de un archivo `.env` en la raíz del repositorio. Por defecto utiliza credenciales y un secreto **solo para desarrollo local**. Antes de desplegar, configura como mínimo `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `CORS_ORIGIN` y `API_PUBLIC_URL` con valores apropiados al entorno. `VITE_API_URL` se incorpora al compilar el cliente, así que debe apuntar a la API alcanzable desde el navegador; en producción establece esa variable antes de construir la imagen del cliente. `PORT` dentro del contenedor de API es `3050`; el puerto publicado local es `3050` y el cliente `8080`.
+
+Los Dockerfiles usan el directorio raíz del repositorio como contexto. Si solo se entrega una copia de `gestion-ventas` sin el directorio hermano `cliente`, Compose no podrá construir el cliente; distribuye el repositorio completo.
 
 La guía docente de [integración de la semana 13](https://epanchanaf.github.io/nestjs-course/semana-13/proyecto-integrador) y [contrato de la semana 14](https://epanchanaf.github.io/nestjs-course/semana-14/proyecto-integrador) se usó como referencia complementaria.
 
